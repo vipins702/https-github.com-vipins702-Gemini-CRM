@@ -1,5 +1,6 @@
 import { generateLeadNormalization } from './ai.js';
 import { intakeRecord } from './recordIntake.js';
+import { cleanPhone } from './csv.js';
 
 /**
  * Lead Ingestion Pipeline.
@@ -26,7 +27,19 @@ function pick(obj, keys) {
     return undefined;
 }
 
-export function mapPayload(payload) {
+/** Meta's lead details come as field_data: [{ name, values: [..] }]; turn that into plain fields. */
+function flattenFieldData(payload) {
+    if (!Array.isArray(payload?.field_data)) return payload;
+    const { field_data, ...rest } = payload;
+    for (const f of field_data) if (f && typeof f.name === 'string') rest[f.name] = Array.isArray(f.values) ? f.values.join(', ') : f.values;
+    return rest;
+}
+
+/** Is there anything here that identifies a person or a business? */
+export const hasIdentity = (d) => ['name', 'firstName', 'lastName', 'email', 'phone', 'company'].some(k => String(d?.[k] ?? '').trim() !== '');
+
+export function mapPayload(input) {
+    const payload = flattenFieldData(input || {});
     const mapped = {};
     for (const [field, aliases] of Object.entries(ALIASES)) {
         const v = pick(payload, aliases);
@@ -43,6 +56,7 @@ export function mapPayload(payload) {
     for (const [k, v] of Object.entries(payload)) {
         if (!aliasSet.has(k) && !CONTROL_KEYS.has(k) && !(k in mapped)) mapped[k] = v;
     }
+    if (mapped.phone !== undefined) mapped.phone = cleanPhone(mapped.phone);
     return mapped;
 }
 
@@ -50,6 +64,11 @@ export function mapPayload(payload) {
  * @returns {Promise<{ success:boolean, id?:string, deduped?:boolean, primaryDisplay?:string, aiUsed?:boolean }>}
  */
 export async function ingestLead({ tenantId = 'default', source = 'webhook', payload = {}, useAI = false, dedupe = true, actorId = 'system' }) {
+    // Meta's own webhook only says "a lead exists" (an id, no details). Saving that would create a blank lead.
+    if (payload?.object === 'page' && Array.isArray(payload.entry)) {
+        return { success: false, error: 'This is a Meta lead notification without the lead\'s details. A direct Meta connection is not available yet: send the details (name, phone or email) through a tool such as Zapier, or import the leads file.' };
+    }
+
     // 1. Optional AI normalization (best-effort)
     let aiUsed = false;
     let normalized = mapPayload(payload);
@@ -60,6 +79,8 @@ export async function ingestLead({ tenantId = 'default', source = 'webhook', pay
             normalized = { ...normalized, ...Object.fromEntries(Object.entries(ai).filter(([, v]) => v != null && String(v).trim() !== '')) };
         }
     }
+
+    if (!hasIdentity(normalized)) return { success: false, error: 'No lead was created: the data has no name, email, phone or company.' };
 
     // 2. One way in for every channel (services/recordIntake.js): the object's duplicate rule, field triggers,
     //    score, owner (assignment rules / round-robin) and "created" journeys.

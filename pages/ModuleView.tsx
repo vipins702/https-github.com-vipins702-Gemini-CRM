@@ -10,6 +10,7 @@ import { PhoneInput } from '../components/ui/PhoneInput';
 import { AddressInput } from '../components/ui/AddressInput';
 import { SearchSelect } from '../components/ui/SearchSelect';
 import { formatAddress, formatPhone } from '../services/countries';
+import { readTable } from '../services/csv';
 import { formatCurrency, getCurrencySymbol } from '../services/currency';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -287,20 +288,18 @@ export const ModuleView: React.FC<ModuleViewProps> = ({ entityType, onNavigate, 
       setImportFile(file);
       const reader = new FileReader();
       reader.onload = (e) => {
-         const text = (e.target?.result as string) || '';
-         const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim());
-         if (lines.length < 1) return;
-         const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-         const preview = lines.slice(1, 6).map(l => l.split(',').map(v => v.trim().replace(/^"|"$/g, '')));
+         const rows = readTable(e.target?.result as ArrayBuffer);
+         if (rows.length < 1) { addToast('That file could not be read. Save it as CSV and try again.', 'error'); return; }
+         const headers = rows[0];
          setImportHeaders(headers);
-         setImportPreview(preview);
+         setImportPreview(rows.slice(1, 6));
          // Auto-map columns with exact or alias matches
          const defaultMap: Record<string, string> = {};
          headers.forEach(h => { defaultMap[h] = h; });
          setImportColMap(defaultMap);
          setImportStep('map');
       };
-      reader.readAsText(file);
+      reader.readAsArrayBuffer(file);
    };
 
    const handleImport = async () => {

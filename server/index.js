@@ -33,7 +33,8 @@ import { lookupOptions, labelMapsFor, attachLabels, codeFor } from './services/l
 import { applyAutoNumbers, keepAutoNumbers, stripComputed, uniqueProblems, userFieldProblems, addComputed, definitionProblems } from './services/fieldTypes.js';
 import { runLeadRule, runAllActiveRules, evaluateRealtimeLeadRules, startLeadRuleScheduler } from './services/leadgen.js';
 import { generateCustomerInsight, isAIEnabled, generateLeadFollowupTasks } from './services/ai.js';
-import { ingestLead, mapPayload } from './services/ingest.js';
+import { ingestLead, mapPayload, hasIdentity } from './services/ingest.js';
+import { decodeText, parseDelimited, cleanPhone } from './services/csv.js';
 import { lookupByPhone, logCall, getRecentCalls, convertLeadToCustomer, handleInboundCall, routeInbound } from './services/cti.js';
 import { listReports, runReport, listPacks, runPack, reportEntity } from './services/reporting.js';
 import { reportCache } from './services/reportCache.js';
@@ -2945,6 +2946,7 @@ app.post('/api/ingest/:source', resolveInboundTenant, async (req, res) => {
         const dedupe = req.query.dedupe !== '0';
 
         const result = await ingestLead({ tenantId, source, payload: req.body || {}, useAI, dedupe });
+        if (result.success === false) return res.status(422).json(result);
         res.json(result);
     } catch (error) {
         console.error('Ingest error:', error);
@@ -3569,12 +3571,13 @@ app.post('/api/data/:entityType/import', authenticateToken, csvUpload.single('fi
     try {
         if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
-        const content = req.file.buffer.toString('utf8').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-        const lines = content.split('\n').filter(l => l.trim());
-        if (lines.length < 2) return res.status(400).json({ error: 'CSV must have at least a header row and one data row' });
+        let rows;
+        try { rows = parseDelimited(decodeText(req.file.buffer)); }
+        catch (e) { return res.status(400).json({ error: e.message }); }
+        if (rows.length < 2) return res.status(400).json({ error: 'CSV must have at least a header row and one data row' });
 
         const columnMap = req.body.columnMap ? JSON.parse(req.body.columnMap) : null;
-        const rawHeaders = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+        const rawHeaders = rows[0];
 
         // Get entity definition for field types
         const defRow = await db.get('SELECT config FROM entity_definitions WHERE tenant_id = ? AND entity_type = ?', req.tenantId, entityType);
@@ -3584,18 +3587,8 @@ app.post('/api/data/:entityType/import', authenticateToken, csvUpload.single('fi
         let imported = 0, skipped = 0, merged = 0;
         const errors = [];
 
-        for (let i = 1; i < lines.length; i++) {
-            const line = lines[i];
-            if (!line.trim()) continue;
-            // Simple CSV parse (handles quoted fields)
-            const values = [];
-            let cur = '', inQuote = false;
-            for (const ch of line) {
-                if (ch === '"') { inQuote = !inQuote; }
-                else if (ch === ',' && !inQuote) { values.push(cur.trim()); cur = ''; }
-                else { cur += ch; }
-            }
-            values.push(cur.trim());
+        for (let i = 1; i < rows.length; i++) {
+            const values = rows[i];
 
             // Build raw row object from CSV headers
             const raw = {};
@@ -3606,6 +3599,11 @@ app.post('/api/data/:entityType/import', authenticateToken, csvUpload.single('fi
 
             // Map aliases (for leads)
             const mapped = entityType === 'lead' ? mapPayload(raw) : raw;
+            // A file's own "id" column (Meta writes l:123) must not become the record's id; "_" keys are the server's.
+            if (mapped.id !== undefined) { if (mapped.id) mapped.externalId = mapped.id; delete mapped.id; }
+            for (const k of Object.keys(mapped)) if (k.startsWith('_')) delete mapped[k];
+            for (const k of ['phone', 'mobile']) if (mapped[k] !== undefined) mapped[k] = cleanPhone(mapped[k]);
+            if (entityType === 'lead' && !hasIdentity(mapped)) { errors.push({ row: i, error: 'No name, email, phone or company in this row' }); continue; }
 
             // Duplicates, by the object's rules (services/dedupe.js): a row that already exists is not created again;
             // with "update" the blank fields of the existing record are filled from it.
@@ -3654,7 +3652,7 @@ app.post('/api/data/:entityType/import', authenticateToken, csvUpload.single('fi
         }
 
         reportCache.invalidateTenant(req.tenantId);
-        res.json({ success: true, imported, skipped, merged, errors, total: lines.length - 1 });
+        res.json({ success: true, imported, skipped, merged, errors, total: rows.length - 1 });
     } catch (err) {
         console.error('[import]', err);
         res.status(500).json({ error: err.message });
