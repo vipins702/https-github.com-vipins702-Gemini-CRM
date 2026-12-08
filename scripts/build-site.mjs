@@ -200,6 +200,8 @@ ${SITE_URL ? `<link rel="canonical" href="${SITE_URL}${urlPath}">\n<meta propert
 ${fonts}
 <link rel="stylesheet" href="/site/site.css">
 ${(jsonLd || []).map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('\n')}
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};window.va('beforeSend',function(e){e.url=e.url.split(/[?#]/)[0];return e});</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>`;
 
 const nav = () => `
