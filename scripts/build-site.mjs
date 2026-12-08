@@ -20,19 +20,19 @@ const INDUSTRIES = [
     {
         slug: 'crm-for-agencies', name: 'Agencies', keyword: 'CRM for agencies',
         title: `CRM for Agencies: Leads, Clients and Pipelines | ${BRAND}`,
-        description: 'A CRM for marketing and digital agencies. Capture WhatsApp, Instagram and web leads, run a pipeline per client, and control what each person sees.',
+        description: 'A CRM for marketing and digital agencies. Capture WhatsApp and web leads, run a pipeline per client, and control what each person sees.',
         h1: 'The CRM for agencies that sell for many clients at once',
         intro: 'Agencies juggle leads for their own new business and for every client they run campaigns for. Keep each client separate, keep your team on the right accounts, and show clients the results without exporting spreadsheets.',
         stages: ['Enquiry', 'Discovery call', 'Proposal sent', 'Negotiation', 'Won', 'Lost'],
         points: [
-            ['Campaign leads land in the right place', 'Instagram, Facebook and website forms post leads straight into the client’s workspace, tagged with where they came from, and round-robin hands them to the next free person.'],
-            ['Each client stays separate', 'Give every client its own workspace with its own pipeline, fields and branding, or keep them in one workspace and limit each account manager to their own records.'],
+            ['Campaign leads land in the right place', 'Website forms post leads straight into the client’s workspace, and Instagram or Facebook lead ads can be sent in through a connector such as Zapier. Each lead is tagged with where they came from, and round-robin hands them to the next free person.'],
+            ['Each client stays separate', 'We can set up a separate workspace for each client with its own pipeline, fields and branding, or you can keep them in one workspace and limit each account manager to their own records.'],
             ['Proposals without a second tool', 'Build a quote with line items and tax, e-mail it, and turn it into a won deal when the client says yes.'],
         ],
         faq: [
             ['Can each client have a different pipeline?', 'Yes. Every workspace has its own stages, required fields and stage actions, so a lead-gen client and a retainer client can follow different steps.'],
             ['Can clients see their own leads?', 'You can give a client a login with a read-only role limited to their workspace, so they see their leads and nothing else.'],
-            ['Does it capture Instagram and Facebook leads?', 'Yes. Leads sent to the ingest endpoint from Instagram, Facebook or any form tool are created as leads with the source recorded, and duplicates are matched by e-mail.'],
+            ['Does it capture Instagram and Facebook leads?', 'Yes, through a connector such as Zapier or by importing the Meta leads file; there is no direct Meta connection yet. Leads keep their source, and duplicates are matched by e-mail or phone.'],
         ],
     },
     {
@@ -123,18 +123,18 @@ const INDUSTRIES = [
     {
         slug: 'travel-agency-crm', name: 'Travel', keyword: 'travel agency CRM',
         title: `Travel Agency CRM for Enquiries and Bookings | ${BRAND}`,
-        description: 'A travel agency CRM that captures trip enquiries from WhatsApp, Instagram and your website, sends itinerary quotes, and tracks every booking and follow-up.',
+        description: 'A travel agency CRM that captures trip enquiries from WhatsApp and your website, sends itinerary quotes, and tracks every booking and follow-up.',
         h1: 'A travel agency CRM from trip enquiry to booking',
-        intro: 'Travellers ask on WhatsApp and Instagram and expect a quick, personal reply. Answer from one inbox, send a quote, and keep the whole trip conversation on the traveller’s record.',
+        intro: 'Travellers ask on WhatsApp and expect a quick, personal reply. Answer from one inbox, send a quote, and keep the whole trip conversation on the traveller’s record.',
         stages: ['Enquiry', 'Itinerary shared', 'Quote sent', 'Advance paid', 'Booked', 'Travelled', 'Lost'],
         points: [
-            ['Instagram and WhatsApp in one place', 'Enquiries from social posts and chats arrive as leads with the source recorded, so you know which posts sell trips.'],
+            ['WhatsApp and web enquiries in one place', 'Chats and form enquiries arrive as leads with the source recorded, so you know what sells trips.'],
             ['Quotes in any currency', 'Send a quote with line items and tax in the traveller’s currency and convert it to a booking when accepted.'],
             ['Follow-ups that turn into repeat trips', 'Sequences and stage tasks remind your team about payments, documents and the next holiday.'],
         ],
         faq: [
             ['Can I send quotes in different currencies?', 'Yes. Each quote carries its own currency.'],
-            ['Can I see which campaigns bring bookings?', 'Reports show leads and won bookings by source, so you can compare Instagram, WhatsApp and website enquiries.'],
+            ['Can I see which campaigns bring bookings?', 'Reports show leads and won bookings by source, so you can compare WhatsApp, website and imported ad leads.'],
         ],
     },
     {
@@ -166,7 +166,7 @@ const HOME_FAQ = [
 
 const FEATURES = [
     ['Shared WhatsApp inbox', 'Reply from one place and keep every chat on the right lead.'],
-    ['Instagram, Facebook and form capture', 'Leads arrive with their source, matched to existing records.'],
+    ['Form, file and connector capture', 'Leads arrive with their source, matched to existing records.'],
     ['Pipelines with stage rules', 'Required fields, required notes and automatic tasks, e-mails or webhooks per stage.'],
     ['Assignment and scoring', 'Round-robin or rule-based routing, and automatic lead scores.'],
     ['Customer 360', 'Calls, e-mails, chats, notes, tasks, quotes and stage history on one page.'],
@@ -224,7 +224,7 @@ const footer = () => `
   <div class="wrap footer-inner">
     <div>
       <a class="brand brand-light" href="/"><img src="/site/mark.svg" alt="" width="24" height="24"><span>${esc(BRAND)}</span></a>
-      <p class="footer-note">The CRM for agencies and service businesses that sell on WhatsApp, Instagram and the web.</p>
+      <p class="footer-note">The CRM for agencies and service businesses that sell on WhatsApp and the web.</p>
     </div>
     <nav aria-label="Industries" class="footer-links">
       ${INDUSTRIES.map(i => `<a href="/${i.slug}">${esc(cap(i.keyword))}</a>`).join('\n      ')}
@@ -302,8 +302,8 @@ const faqLd = (items) => ({
 
 // ── Home ─────────────────────────────────────────────────────────────────────────────────────────
 function homePage() {
-    const description = `${BRAND} is a CRM for agencies and service businesses. Capture WhatsApp, Instagram and web leads, run a pipeline per client, and control who sees what.`;
-    return `${head({ title: `CRM for Agencies with WhatsApp and Instagram Leads | ${BRAND}`, description, urlPath: '/', jsonLd: [softwareLd(description), faqLd(HOME_FAQ)] })}
+    const description = `${BRAND} is a CRM for agencies and service businesses. Capture WhatsApp and web leads, run a pipeline per client, and control who sees what.`;
+    return `${head({ title: `CRM for Agencies with WhatsApp and Web Leads | ${BRAND}`, description, urlPath: '/', jsonLd: [softwareLd(description), faqLd(HOME_FAQ)] })}
 <body>
 ${nav()}
 <main id="main">
@@ -311,7 +311,7 @@ ${nav()}
   <div class="wrap hero-inner">
     <div class="hero-copy">
       <h1 id="hero-h">The CRM for agencies. Every lead from every client in one pipeline.</h1>
-      <p class="lede">WhatsApp chats, Instagram and Facebook leads and website forms arrive as leads, go to the right person, and move through stages you define for each client.</p>
+      <p class="lede">WhatsApp chats and website forms arrive as leads, go to the right person, and move through stages you define for each client.</p>
       <div class="hero-cta">
         <a class="btn btn-accent btn-lg" href="#demo">Book a demo</a>
         <a class="btn btn-ghost btn-lg" href="/login" data-app-link>Sign in</a>
@@ -341,7 +341,7 @@ ${nav()}
     <div class="rows">
       <div class="row">
         <h3>Keep every client apart</h3>
-        <p>Give each client a workspace with its own pipeline, fields, forms and colours. Your team switches between them; clients never see each other.</p>
+        <p>Each client can have a workspace with its own pipeline, fields, forms and colours, set up by us with its own logins. Clients never see each other.</p>
       </div>
       <div class="row">
         <h3>Decide who sees what</h3>
